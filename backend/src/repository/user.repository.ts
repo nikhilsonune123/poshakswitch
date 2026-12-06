@@ -147,11 +147,12 @@ export const softDeleteUser = async (id: string) => {
     where: {
       id,
       deletedAt: null,
+      status: "ACTIVE",
     },
     data: {
       status: "DELETED",
       deletedAt: new Date(),
     },
-    select: userSelect,
-  });
+    select: userSelect
+  })
 };

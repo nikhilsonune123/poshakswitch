@@ -1,0 +1,58 @@
+# Dependencies
+**/node_modules
+
+# Build outputs
+**/dist
+**/build
+**/*.tsbuildinfo
+
+# Environment variables and secrets
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+# Git
+.git
+.gitignore
+
+# Generated Prisma Client
+backend/src/generated/prisma
+
+# Logs
+**/logs
+**/*.log
+
+# Testing and coverage
+**/coverage
+**/test-results
+**/playwright-report
+
+# Cache and temporary files
+**/.cache
+**/.vite
+**/.turbo
+**/tmp
+**/temp
+
+# IDE configuration
+**/.vscode
+**/.idea
+
+# AI coding agents
+**/.agents
+**/.claude
+**/.windsurf
+**/.cursor
+**/.codex
+**/.gemini
+**/skills-lock.json
+
+# Operating system files
+**/.DS_Store
+**/Thumbs.db
+
+# Uploaded files and database backups
+backend/uploads
+**/*.dump
+**/*.backup

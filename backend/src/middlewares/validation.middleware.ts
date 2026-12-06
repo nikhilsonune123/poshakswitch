@@ -21,7 +21,7 @@ export const validateBody = (
     }
 
     req.body = result.data;
-
+    console.log("Validated schema")
     next();
   };
 };

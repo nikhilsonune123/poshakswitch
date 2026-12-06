@@ -29,7 +29,3 @@ CREATE UNIQUE INDEX "users_user_id_key" ON "users"("user_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "users_email_key" ON "users"("email");
-
-ALTER SEQUENCE public.users_user_id_seq
-START WITH 100001
-RESTART WITH 100001;

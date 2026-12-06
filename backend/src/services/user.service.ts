@@ -1,9 +1,14 @@
 import {
   createUser,
   findUserByEmail,
+  findUserById,
+  findUsers,
+  updateUser,
 } from "../repository/user.repository.js";
 
 import type {
+  PatchUserReqDto,
+  // PatchUserReqDto,
   RegisterUserDto,
   UserResponseDto,
 } from "../types/user.type.js";
@@ -52,4 +57,70 @@ export const registerUser = async (
 
     throw error;
   }
+};
+
+export const getUsers = async (): Promise<UserResponseDto[]> => {
+  try {
+    const users = await findUsers();
+    return users ?? [];
+  } catch (error) {
+    throw new AppError(
+      "Something went wrong",
+      500
+    );
+
+  }
+
+}
+
+export const getUserByEmail = async (email: string): Promise<UserResponseDto | null> => {
+  try {
+    const user = await findUserByEmail(email);
+    return user;
+  } catch (error) {
+    throw new AppError(
+      "Something went wrong",
+      500
+    );
+  }
+}
+
+export const getUserById = async (id: string): Promise<UserResponseDto | null> => {
+  try {
+    const user = await findUserById(id);
+    return user;
+  } catch (error) {
+    throw new AppError(
+      "Something went wrong",
+      500
+    );
+
+  }
+}
+
+export const updateUserInfo = async (body: PatchUserReqDto): Promise<UserResponseDto | null> => {
+  try {
+    const user = await updateUser(body.id, { phoneNumber: body.phoneNumber, firstName: body.firstName, lastName: body.lastName });
+    if (user) {
+      return user;
+    }
+  } catch (error) {
+    throw new AppError(
+      "Something went wrong",
+      500
+    );
+
+  }
+}
+
+export const getCurrentUser = async (
+  id: string
+): Promise<UserResponseDto> => {
+  const user = await findUserById(id);
+
+  if (!user || user.status !== "ACTIVE") {
+    throw new AppError("Unauthorized", 401);
+  }
+
+  return user;
 };
