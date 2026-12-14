@@ -8,7 +8,6 @@ import {
 
 import type {
   PatchUserReqDto,
-  // PatchUserReqDto,
   RegisterUserDto,
   UserResponseDto,
 } from "../types/user.type.js";
@@ -98,20 +97,16 @@ export const getUserById = async (id: string): Promise<UserResponseDto | null> =
   }
 }
 
-export const updateUserInfo = async (body: PatchUserReqDto): Promise<UserResponseDto | null> => {
+export const updateUserInfo = async (
+  id: string,
+  data: PatchUserReqDto
+): Promise<UserResponseDto> => {
   try {
-    const user = await updateUser(body.id, { phoneNumber: body.phoneNumber, firstName: body.firstName, lastName: body.lastName });
-    if (user) {
-      return user;
-    }
-  } catch (error) {
-    throw new AppError(
-      "Something went wrong",
-      500
-    );
-
+    return await updateUser(id, data);
+  } catch {
+    throw new AppError("Something went wrong", 500);
   }
-}
+};
 
 export const getCurrentUser = async (
   id: string

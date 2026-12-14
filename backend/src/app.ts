@@ -4,6 +4,7 @@ import express from "express";
 
 import userRoute from "./routes/user.route.js"
 import authRoutes from "./routes/auth.routes.js";
+import healthProfileRoutes from "./routes/health-profile.route.js";
 
 import { errorHandler } from "./middlewares/error.middleware.js";
 import { authenticate } from "./middlewares/auth.middleware.js";
@@ -16,6 +17,8 @@ app.use(
   })
 );
 
+// Health profile routes authenticate and set no-store before parsing request bodies.
+app.use("/api/v1/health-profiles", healthProfileRoutes);
 app.use(express.json());
 
 app.get("/api/health", (_req, res) => {

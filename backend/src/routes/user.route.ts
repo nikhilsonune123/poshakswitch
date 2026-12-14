@@ -1,6 +1,6 @@
 import { Router } from "express";
 
-import { getUserByEmailController, getUserByIdController, getUsersController, registerUserController, softDeleteUserController, updateUserController } from "../controllers/user.controller.js";
+import { getCurrentUserController, getUserByEmailController, getUserByIdController, getUsersController, registerUserController, softDeleteUserController, updateUserController } from "../controllers/user.controller.js";
 import { validateBody } from "../middlewares/validation.middleware.js";
 import { registerUserSchema, updateUserSchema } from "../validations/user.validation.js";
 import { authorize } from "../middlewares/authorization.middleware.js";
@@ -22,15 +22,9 @@ router.get(
 );
 
 router.get(
-  "/:id",
-  authenticate,
-  getUserByIdController
-);
-
-router.get(
   "/me",
   authenticate,
-  getUserByIdController
+  getCurrentUserController
 );
 
 router.post(
@@ -51,5 +45,12 @@ router.delete(
   authenticate,
   softDeleteUserController
 )
+
+router.get(
+  "/:id",
+  authenticate,
+  authorize("ADMIN"),
+  getUserByIdController
+);
 
 export default router;

@@ -24,20 +24,324 @@ enum UserStatus {
 }
 
 model User {
-  id              String     @id @default(uuid()) @db.Uuid
-  userId          Int        @unique @default(autoincrement()) @map("user_id")
-  firstName       String     @map("first_name") @db.VarChar(100)
-  lastName        String?    @map("last_name") @db.VarChar(100)
-  email           String     @unique @db.VarChar(255)
-  phoneNumber     String?    @map("phone_number") @db.VarChar(20)
-  passwordHash    String     @map("password_hash")
-  role            UserRole   @default(CLIENT)
-  status          UserStatus @default(ACTIVE)
-  isEmailVerified Boolean    @default(false) @map("is_email_verified")
-  isPhoneVerified Boolean    @default(false) @map("is_phone_verified")
-  createdAt       DateTime   @default(now()) @map("created_at")
-  updatedAt       DateTime   @updatedAt @map("updated_at")
-  deletedAt       DateTime?  @map("deleted_at")
+  id              String         @id @default(uuid()) @db.Uuid
+  userId          Int            @unique @default(autoincrement()) @map("user_id")
+  firstName       String         @map("first_name") @db.VarChar(100)
+  lastName        String?        @map("last_name") @db.VarChar(100)
+  email           String         @unique @db.VarChar(255)
+  phoneNumber     String?        @map("phone_number") @db.VarChar(20)
+  passwordHash    String         @map("password_hash")
+  role            UserRole       @default(CLIENT)
+  status          UserStatus     @default(ACTIVE)
+  isEmailVerified Boolean        @default(false) @map("is_email_verified")
+  isPhoneVerified Boolean        @default(false) @map("is_phone_verified")
+  createdAt       DateTime       @default(now()) @map("created_at")
+  updatedAt       DateTime       @updatedAt @map("updated_at")
+  deletedAt       DateTime?      @map("deleted_at")
+  healthProfile   HealthProfile?
 
   @@map("users")
+}
+
+enum BiologicalSex {
+  MALE
+  FEMALE
+  INTERSEX
+  NOT_SPECIFIED
+}
+
+enum WorkType {
+  DESK_JOB
+  STANDING_JOB
+  PHYSICAL_LABOR
+  MIXED
+  STUDENT
+  HOMEMAKER
+  RETIRED
+  OTHER
+}
+
+enum WorkSchedule {
+  REGULAR_DAYTIME
+  NIGHT_SHIFT
+  ROTATIONAL_SHIFT
+  FLEXIBLE
+  IRREGULAR
+  NOT_APPLICABLE
+}
+
+enum WorkLocation {
+  OFFICE
+  REMOTE
+  HYBRID
+  FIELD
+  NOT_APPLICABLE
+  OTHER
+}
+
+model HealthProfile {
+  id     String @id @default(uuid()) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  dateOfBirth   DateTime      @map("date_of_birth") @db.Date
+  biologicalSex BiologicalSex @default(NOT_SPECIFIED) @map("biological_sex")
+
+  country String? @db.VarChar(100)
+  city    String? @db.VarChar(100)
+
+  occupation   String?       @db.VarChar(150)
+  workType     WorkType?     @map("work_type")
+  workSchedule WorkSchedule? @map("work_schedule")
+  workLocation WorkLocation? @map("work_location")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  nutritionAssessments NutritionAssessment[]
+
+  @@map("health_profiles")
+}
+
+enum AssessmentType {
+  QUICK
+  DETAILED
+}
+
+enum AssessmentStatus {
+  DRAFT
+  FINALIZED
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHTLY_ACTIVE
+  MODERATELY_ACTIVE
+  VERY_ACTIVE
+  EXTRA_ACTIVE
+}
+
+enum NutritionGoal {
+  WEIGHT_LOSS
+  WEIGHT_GAIN
+  FAT_LOSS
+  MUSCLE_GAIN
+  WEIGHT_MAINTENANCE
+  BODY_RECOMPOSITION
+  IMPROVE_ENERGY
+  IMPROVE_STAMINA
+  IMPROVE_SLEEP
+  IMPROVE_DIGESTION
+  HEALTHY_AGEING
+  IMPROVE_EATING_HABITS
+  GENERAL_HEALTH
+}
+
+enum MedicalScreeningAnswer {
+  YES
+  NO
+  UNKNOWN
+  NOT_APPLICABLE
+}
+
+enum DietaryPreference {
+  VEGETARIAN
+  NON_VEGETARIAN
+  EGGETARIAN
+  VEGAN
+  PESCATARIAN
+  OTHER
+  NO_PREFERENCE
+}
+
+enum RecentWeightChangeType {
+  STABLE
+  INTENTIONAL_LOSS
+  UNINTENTIONAL_LOSS
+  INTENTIONAL_GAIN
+  UNINTENTIONAL_GAIN
+  UNKNOWN
+}
+
+enum AssessmentEligibility {
+  ELIGIBLE
+  REVIEW_REQUIRED
+  INSUFFICIENT_INFORMATION
+  UNSUPPORTED
+}
+
+model NutritionAssessment {
+  // Identity
+  id              String @id @default(uuid()) @db.Uuid
+  healthProfileId String @map("health_profile_id") @db.Uuid
+
+  healthProfile HealthProfile @relation(fields: [healthProfileId], references: [id], onDelete: Restrict)
+
+  // Assessment information
+  assessmentType       AssessmentType   @default(QUICK) @map("assessment_type")
+  status               AssessmentStatus @default(DRAFT)
+  assessmentDate       DateTime         @map("assessment_date") @db.Date
+  measurementDate      DateTime?        @map("measurement_date") @db.Date
+  questionnaireVersion String           @default("1.0.0") @map("questionnaire_version") @db.VarChar(20)
+
+  // Demographic snapshot
+  dateOfBirthAtAssessment DateTime?      @map("date_of_birth_at_assessment") @db.Date
+  ageAtAssessment         Int?           @map("age_at_assessment")
+  biologicalSex           BiologicalSex? @map("biological_sex")
+
+  // Anthropometric measurements
+  heightCm          Decimal? @map("height_cm") @db.Decimal(6, 2)
+  weightKg          Decimal? @map("weight_kg") @db.Decimal(6, 2)
+  waistCm           Decimal? @map("waist_cm") @db.Decimal(6, 2)
+  hipCm             Decimal? @map("hip_cm") @db.Decimal(6, 2)
+  neckCm            Decimal? @map("neck_cm") @db.Decimal(6, 2)
+  bodyFatPercentage Decimal? @map("body_fat_percentage") @db.Decimal(5, 2)
+  muscleMassKg      Decimal? @map("muscle_mass_kg") @db.Decimal(6, 2)
+
+  // Recent weight changes
+  recentWeightChangeKg   Decimal?                @map("recent_weight_change_kg") @db.Decimal(6, 2)
+  recentWeightChangeType RecentWeightChangeType? @map("recent_weight_change_type")
+  weightChangePeriodDays Int?                    @map("weight_change_period_days")
+
+  // Physical activity
+  activityLevel       ActivityLevel? @map("activity_level")
+  averageDailySteps   Int?           @map("average_daily_steps")
+  exerciseDaysPerWeek Int?           @map("exercise_days_per_week")
+  exerciseMinutes     Int?           @map("exercise_minutes")
+  resistanceTraining  Boolean?       @map("resistance_training")
+  sittingHoursPerDay  Decimal?       @map("sitting_hours_per_day") @db.Decimal(4, 2)
+
+  // Lifestyle information
+  averageSleepHours Decimal? @map("average_sleep_hours") @db.Decimal(4, 2)
+  waterIntakeLitres Decimal? @map("water_intake_litres") @db.Decimal(5, 2)
+
+  // Nutrition goals
+  primaryGoal    NutritionGoal?  @map("primary_goal")
+  secondaryGoals NutritionGoal[] @default([]) @map("secondary_goals")
+  targetWeightKg Decimal?        @map("target_weight_kg") @db.Decimal(6, 2)
+  targetDate     DateTime?       @map("target_date") @db.Date
+
+  // Medical safety screening
+  hasMedicalConditions    MedicalScreeningAnswer? @map("has_medical_conditions")
+  takesMedication         MedicalScreeningAnswer? @map("takes_medication")
+  hasFoodAllergies        MedicalScreeningAnswer? @map("has_food_allergies")
+  isPregnant              MedicalScreeningAnswer? @map("is_pregnant")
+  isBreastfeeding         MedicalScreeningAnswer? @map("is_breastfeeding")
+  eatingDisorderHistory   MedicalScreeningAnswer? @map("eating_disorder_history")
+  unexplainedWeightChange MedicalScreeningAnswer? @map("unexplained_weight_change")
+
+  // Dietary information
+  dietaryPreference DietaryPreference? @map("dietary_preference")
+  mealsPerDay       Int?               @map("meals_per_day")
+  snacksPerDay      Int?               @map("snacks_per_day")
+
+  // Detailed questionnaire sections
+  lifestyleDetails Json? @map("lifestyle_details") @db.JsonB
+  activityDetails  Json? @map("activity_details") @db.JsonB
+  medicalDetails   Json? @map("medical_details") @db.JsonB
+  dietaryDetails   Json? @map("dietary_details") @db.JsonB
+  goalDetails      Json? @map("goal_details") @db.JsonB
+
+  // Audit and concurrency information
+  revision    Int       @default(1)
+  finalizedAt DateTime? @map("finalized_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  result AssessmentResult?
+
+  @@index([healthProfileId, assessmentDate])
+  @@index([healthProfileId, status, createdAt])
+  @@map("nutrition_assessments")
+}
+
+enum BmiCategory {
+  UNDERWEIGHT
+  NORMAL_WEIGHT
+  OVERWEIGHT
+  OBESITY_CLASS_1
+  OBESITY_CLASS_2
+  OBESITY_CLASS_3
+}
+
+enum BmrMethod {
+  MIFFLIN_ST_JEOR
+  HARRIS_BENEDICT
+  REVISED_HARRIS_BENEDICT
+  KATCH_MCARDLE
+  CUNNINGHAM
+}
+
+enum ProteinReferenceWeightType {
+  CURRENT_WEIGHT
+  TARGET_WEIGHT
+  IDEAL_WEIGHT
+  ADJUSTED_WEIGHT
+  LEAN_BODY_MASS
+  CUSTOM_WEIGHT
+}
+
+model AssessmentResult {
+  // Identity and relationship
+  id           String @id @default(uuid()) @db.Uuid
+  assessmentId String @unique @map("assessment_id") @db.Uuid
+
+  assessment NutritionAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  // BMI calculation
+  bmi                 Decimal?     @db.Decimal(6, 3)
+  bmiCategory         BmiCategory? @map("bmi_category")
+  asianBmiActionPoint Decimal?     @map("asian_bmi_action_point") @db.Decimal(4, 1)
+
+  // Energy expenditure
+  bmr                Decimal?   @db.Decimal(10, 4)
+  bmrMethod          BmrMethod? @map("bmr_method")
+  activityMultiplier Decimal?   @map("activity_multiplier") @db.Decimal(4, 2)
+  tdee               Decimal?   @db.Decimal(10, 4)
+
+  // Calorie recommendations
+  targetCalories           Decimal? @map("target_calories") @db.Decimal(10, 4)
+  calorieAdjustment        Decimal? @map("calorie_adjustment") @db.Decimal(10, 4)
+  calorieAdjustmentPercent Decimal? @map("calorie_adjustment_percent") @db.Decimal(6, 2)
+
+  // Protein calculation
+  proteinReferenceWeightKg   Decimal?                    @map("protein_reference_weight_kg") @db.Decimal(6, 2)
+  proteinReferenceWeightType ProteinReferenceWeightType? @map("protein_reference_weight_type")
+  proteinFactor              Decimal?                    @map("protein_factor") @db.Decimal(5, 3)
+
+  // Macronutrient requirements
+  proteinGrams      Decimal? @map("protein_grams") @db.Decimal(10, 4)
+  fatGrams          Decimal? @map("fat_grams") @db.Decimal(10, 4)
+  carbohydrateGrams Decimal? @map("carbohydrate_grams") @db.Decimal(10, 4)
+
+  // Macronutrient energy distribution
+  proteinPercentage      Decimal? @map("protein_percentage") @db.Decimal(7, 4)
+  fatPercentage          Decimal? @map("fat_percentage") @db.Decimal(7, 4)
+  carbohydratePercentage Decimal? @map("carbohydrate_percentage") @db.Decimal(7, 4)
+
+  // Additional anthropometric calculations
+  waistHipRatio    Decimal? @map("waist_hip_ratio") @db.Decimal(8, 4)
+  waistHeightRatio Decimal? @map("waist_height_ratio") @db.Decimal(8, 4)
+
+  // Future nutritional calculations
+  fiberGrams             Decimal? @map("fiber_grams") @db.Decimal(8, 3)
+  waterRequirementLitres Decimal? @map("water_requirement_litres") @db.Decimal(8, 3)
+
+  // Eligibility and safety
+  eligibilityStatus   AssessmentEligibility @map("eligibility_status")
+  calculationWarnings String[]              @default([]) @map("calculation_warnings")
+
+  // Versioning and reproducibility
+  calculationVersion  String @map("calculation_version") @db.VarChar(30)
+  policyVersion       String @map("policy_version") @db.VarChar(30)
+  assessmentRevision  Int    @map("assessment_revision")
+  calculationMetadata Json?  @map("calculation_metadata") @db.JsonB
+
+  // Audit information
+  calculatedAt DateTime @default(now()) @map("calculated_at")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@map("assessment_results")
 }

@@ -1,18 +1,11 @@
 import type { z } from "zod";
 import type { User } from "../generated/prisma/client.js";
-import type { registerUserSchema } from "../validations/user.validation.js";
+import type { registerUserSchema, updateUserSchema } from "../validations/user.validation.js";
 
 // Registration request DTO
 export type RegisterUserDto = z.infer<typeof registerUserSchema>;
 
-// User patch response DTO
-export type PatchUserReqDto = Pick<
-  User,
-  | "id"
-  | "phoneNumber"
-  | "firstName"
-  | "lastName"
->;
+export type PatchUserReqDto = z.infer<typeof updateUserSchema>;
 
 // User response DTO
 export type UserResponseDto = Pick<

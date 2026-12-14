@@ -1,4 +1,4 @@
-import type { UserResponseDto } from "./user.types.js";
+import type { UserResponseDto } from "./user.type.js";
 
 declare global {
   namespace Express {

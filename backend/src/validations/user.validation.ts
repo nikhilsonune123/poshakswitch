@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export const userIdParamSchema = z.uuid();
+
 export const registerUserSchema = z.strictObject({
   firstName: z
     .string()
