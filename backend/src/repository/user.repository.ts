@@ -32,6 +32,21 @@ type UpdateUserData = {
   phoneNumber?: string | null;
 };
 
+// Lock the owner before any health-data write. FOR SHARE allows concurrent
+// child operations but conflicts with non-key updates to status/deleted_at.
+export const withActiveOwner = <T>(
+  userId: string,
+  operation: (tx: Prisma.TransactionClient) => Promise<T>
+) => prisma.$transaction(async (tx) => {
+  const owners = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM users
+    WHERE id = ${userId}::uuid AND status = 'ACTIVE' AND deleted_at IS NULL
+    FOR SHARE
+  `;
+  if (!owners.length) return null;
+  return operation(tx);
+}, { isolationLevel: "ReadCommitted" });
+
 // Create a new user
 export const createUser = async (data: CreateUserData) => {
   return prisma.user.create({
@@ -68,11 +83,15 @@ export const findUserByUserId = async (userId: number) => {
   });
 };
 
-// Find user by email
+// Registration must still reserve addresses belonging to soft-deleted users.
+export const findRegisteredEmail = (email: string) =>
+  prisma.user.findUnique({ where: { email }, select: { id: true } });
+
 export const findUserByEmail = async (email: string) => {
   return prisma.user.findUnique({
     where: {
       email,
+      deletedAt: null,
     },
     select: userSelect,
   });
@@ -131,6 +150,7 @@ export const updateUser = async (
     where: {
       id,
       deletedAt: null,
+      status: "ACTIVE",
     },
     data: {
       firstName: data.firstName,

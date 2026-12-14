@@ -21,10 +21,12 @@ const toResponse = (profile: SelectedHealthProfile): HealthProfileResponseDto =>
 
 export const createMyHealthProfile = async (userId: string, data: CreateHealthProfileDto) => {
   try {
-    return toResponse(await createHealthProfile(userId, {
+    const profile = await createHealthProfile(userId, {
       ...data,
       dateOfBirth: new Date(`${data.dateOfBirth}T00:00:00.000Z`),
-    }));
+    });
+    if (!profile) throw new AppError("Unauthorized", 401);
+    return toResponse(profile);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError) {
       // The required one-to-one relation cannot replace an existing profile.
@@ -55,7 +57,9 @@ export const updateMyHealthProfile = async (userId: string, data: UpdateHealthPr
     : { ...details, dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`) };
 
   try {
-    return toResponse(await updateHealthProfileByUserId(userId, changes));
+    const profile = await updateHealthProfileByUserId(userId, changes);
+    if (!profile) throw new AppError("Unauthorized", 401);
+    return toResponse(profile);
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
       throw new AppError("Health profile not found", 404);

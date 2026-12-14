@@ -12,6 +12,12 @@ export const errorHandler: ErrorRequestHandler = (
     return;
   }
 
+  // Express decodes parameters before invoking the route's handlers.
+  if (error instanceof URIError && "status" in error && error.status === 400) {
+    res.status(400).json({ success: false, message: "Invalid request path" });
+    return;
+  }
+
   // Handle known application errors
   if (error instanceof AppError) {
     res.status(error.statusCode).json({

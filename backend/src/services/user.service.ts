@@ -1,8 +1,10 @@
 import {
   createUser,
+  findRegisteredEmail,
   findUserByEmail,
   findUserById,
   findUsers,
+  softDeleteUser,
   updateUser,
 } from "../repository/user.repository.js";
 
@@ -22,7 +24,7 @@ export const registerUser = async (
   const email = data.email.trim().toLowerCase();
 
   // Check whether the email already exists
-  const existingUser = await findUserByEmail(email);
+  const existingUser = await findRegisteredEmail(email);
 
   if (existingUser) {
     throw new AppError("Email already registered", 409);
@@ -97,14 +99,31 @@ export const getUserById = async (id: string): Promise<UserResponseDto | null> =
   }
 }
 
+const accountWriteError = (error: unknown): AppError => {
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    // The active account may have disappeared since authentication.
+    if (error.code === "P2025") return new AppError("Unauthorized", 401);
+    if (error.code === "P2034") return new AppError("Conflicting account update", 409);
+  }
+  return new AppError("Something went wrong", 500);
+};
+
 export const updateUserInfo = async (
   id: string,
   data: PatchUserReqDto
 ): Promise<UserResponseDto> => {
   try {
     return await updateUser(id, data);
-  } catch {
-    throw new AppError("Something went wrong", 500);
+  } catch (error) {
+    throw accountWriteError(error);
+  }
+};
+
+export const deleteMyAccount = async (id: string): Promise<UserResponseDto> => {
+  try {
+    return await softDeleteUser(id);
+  } catch (error) {
+    throw accountWriteError(error);
   }
 };
 

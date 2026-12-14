@@ -1,13 +1,12 @@
 import type { RequestHandler } from "express";
 
-import { getCurrentUser, getUserByEmail, getUserById, getUsers, registerUser, updateUserInfo } from "../services/user.service.js";
+import { deleteMyAccount, getCurrentUser, getUserByEmail, getUserById, getUsers, registerUser, updateUserInfo } from "../services/user.service.js";
 
 import type {
   PatchUserReqDto,
   RegisterUserDto
 } from "../types/user.type.js";
 import { AppError } from "../errors/app-error.js";
-import { softDeleteUser } from "../repository/user.repository.js";
 import { userIdParamSchema } from "../validations/user.validation.js";
 
 export const registerUserController: RequestHandler<
@@ -85,10 +84,10 @@ export const getUserByEmailController: RequestHandler<
     }
 
     const user = req.user.role === "ADMIN"
-      ? await getUserByEmail(req.body?.email)
+      ? await getUserByEmail(req.body.email)
       : await getCurrentUser(req.user.id);
 
-    if (req.user.role !== "ADMIN" && user?.email !== req.body?.email) {
+    if (req.user.role !== "ADMIN" && user?.email !== req.body.email) {
       throw new AppError("Access denied", 403);
     }
 
@@ -150,13 +149,13 @@ export const softDeleteUserController: RequestHandler<
     if (!req.user) {
       throw new AppError("Authentication required", 401);
     }
-    const user = await softDeleteUser(req.user.id);
+    const user = await deleteMyAccount(req.user.id);
     res.status(201).json({
       success: true,
       message: "User Updated Successfully!!",
       data: user,
     });
   } catch (error) {
-    next(error instanceof AppError ? error : new AppError("Something went wrong", 500));
+    next(error);
   }
 }

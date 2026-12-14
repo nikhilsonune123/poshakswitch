@@ -32,17 +32,22 @@ const runWithFixtures = async (
   const rollback = new Error("Roll back health profile test fixtures");
   const userDelegate = prisma.user;
   const profileDelegate = prisma.healthProfile;
+  const transaction = prisma.$transaction;
 
   await assert.rejects(prisma.$transaction(async (tx) => {
     // Route the app's repository calls into the fixture's transaction.
     assert.ok(Reflect.set(prisma, "user", tx.user));
     assert.ok(Reflect.set(prisma, "healthProfile", tx.healthProfile));
+    // The active-owner lock and the child write must see the same uncommitted
+    // fixtures. Independent transactions are exercised by the concurrency suite.
+    assert.ok(Reflect.set(prisma, "$transaction", (run: (client: Prisma.TransactionClient) => Promise<unknown>) => run(tx)));
     try {
       await run(tx);
       throw rollback;
     } finally {
       Reflect.set(prisma, "user", userDelegate);
       Reflect.set(prisma, "healthProfile", profileDelegate);
+      Reflect.set(prisma, "$transaction", transaction);
     }
   }, { timeout: 30_000 }), (error: unknown) => error === rollback);
 };

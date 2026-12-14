@@ -44,7 +44,7 @@ test("updateUserInfo returns the updated profile for the supplied account UUID",
 
   assert.equal(await updateUserInfo(user.id, { firstName: user.firstName, lastName: null }), user);
   assert.deepEqual(update.mock.calls.map(({ arguments: [args] }) => args.where), [
-    { id: user.id, deletedAt: null },
+    { id: user.id, deletedAt: null, status: "ACTIVE" },
   ]);
 });
 

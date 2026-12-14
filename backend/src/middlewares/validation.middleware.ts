@@ -1,5 +1,21 @@
-import type { RequestHandler } from "express";
+import { json, type RequestHandler } from "express";
 import type { ZodType } from "zod";
+import { AppError } from "../errors/app-error.js";
+
+const parseJson = json();
+
+// Only translate client errors from the parser itself. Its messages can
+// contain request fragments; malformed compressed bodies may lack a type.
+export const parseJsonBody: RequestHandler = (req, res, next) => {
+  parseJson(req, res, (error?: unknown) => {
+    if (error instanceof Error && "status" in error &&
+        (error.status === 400 || error.status === 413 || error.status === 415)) {
+      next(new AppError("Invalid request body", error.status));
+      return;
+    }
+    next(error);
+  });
+};
 
 export const validateBody = (
   schema: ZodType
@@ -13,7 +29,7 @@ export const validateBody = (
         message: "Validation failed",
         errors: result.error.issues.map((issue) => ({
           field: issue.path.join("."),
-          message: issue.message,
+          message: issue.code === "unrecognized_keys" ? "Unexpected field" : issue.message,
         })),
       });
 

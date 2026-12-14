@@ -1,6 +1,7 @@
 import { prisma } from "../config/database.js";
 import type { Prisma } from "../generated/prisma/client.js";
 import type { CreateHealthProfileDto } from "../types/health-profile.type.js";
+import { withActiveOwner } from "./user.repository.js";
 
 const healthProfileSelect = {
   id: true,
@@ -30,16 +31,16 @@ const activeOwner = {
 } satisfies Prisma.UserWhereInput;
 
 export const createHealthProfile = (userId: string, data: HealthProfileData) =>
-  prisma.healthProfile.create({
+  withActiveOwner(userId, (tx) => tx.healthProfile.create({
     data: {
       ...data,
       user: { connect: { id: userId, ...activeOwner } },
     },
     select: healthProfileSelect,
-  });
+  }));
 
-export const findHealthProfileByUserId = (userId: string) =>
-  prisma.healthProfile.findUnique({
+export const findHealthProfileByUserId = (userId: string, tx: Prisma.TransactionClient = prisma) =>
+  tx.healthProfile.findUnique({
     where: { userId, user: activeOwner },
     select: healthProfileSelect,
   });
@@ -48,8 +49,8 @@ export const updateHealthProfileByUserId = (
   userId: string,
   data: Partial<HealthProfileData>
 ) =>
-  prisma.healthProfile.update({
+  withActiveOwner(userId, (tx) => tx.healthProfile.update({
     where: { userId, user: activeOwner },
     data,
     select: healthProfileSelect,
-  });
+  }));
