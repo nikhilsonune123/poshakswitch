@@ -1,11 +1,12 @@
 # Know Your Body: NutritionAssessment API
 
-Stage 6 adds owner-only assessment history, draft calculation and finalization. The
+The API supports owner-only assessment history, draft calculation and finalization. The
 [mathematical methods](nutrition-calculation-methodology.md) and [draft recommendation
 policy](nutrition-recommendation-policy.md) still apply. **FINALIZED means saved as a
 historical assessment. ELIGIBLE means the software rules passed. Neither means clinical
 approval.** Energy suitability criteria and the other provisional rules still require
-professional review before public use.
+professional review before public use. See the [backend API reference](backend-api.md) for
+authentication, HealthProfile creation and shared HTTP rules.
 
 ## Requests
 
@@ -35,7 +36,7 @@ have the same owner-only access. Ownership comes from the authenticated internal
 
 ### QUICK example
 
-First create a HealthProfile using the existing API. Then send:
+First [create a HealthProfile](backend-api.md#healthprofile). Then send:
 
 ```http
 POST {{baseUrl}}/assessments
@@ -277,9 +278,10 @@ returned as null. See the [full warning registry](../backend/src/policies/nutrit
 `UNSUPPORTED` takes precedence over `REVIEW_REQUIRED`, then `INSUFFICIENT_INFORMATION`,
 then `ELIGIBLE`. All are valid `200` calculation outcomes. For example, unanswered
 screening yields `MEDICAL_SCREENING_INCOMPLETE`; medication use can yield
-`MEDICATION_REVIEW_REQUIRED`. For any non-eligible result, **all 14 fields** from
-`targetCalories` through `carbohydratePercentage` in the example plus `fiberGrams` and
-`waterRequirementLitres` are null. Fibre and water are reserved and always null. Only
+`MEDICATION_REVIEW_REQUIRED`. For any non-eligible result, the **14 recommendation fields**
+(12 fields from `targetCalories` through `carbohydratePercentage`, plus reserved
+`fiberGrams` and `waterRequirementLitres`) are null. Fibre and water are always null
+for newly calculated results. Only
 applicable screening metrics and permitted expenditure estimates are preserved.
 No reviewed energy bounds are configured. Both questionnaire types therefore
 withhold targets and expenditure estimates when energy suitability is `UNASSESSED`.
@@ -297,6 +299,31 @@ History `data` is `{ "items": [...], "pagination": { "page": 1, "limit": 20, "to
 "totalPages": 1 } }`. Each item contains only `id`, `assessmentType`, `status`,
 `assessmentDate`, `revision`, `weightKg`, `primaryGoal`, `finalizedAt`, `resultStatus`,
 `bmi` and `eligibilityStatus`. The last two are null unless the result is current.
+
+Example `GET /assessments?status=FINALIZED` response:
+
+```json
+{
+  "success": true,
+  "message": "Assessments fetched successfully",
+  "data": {
+    "items": [{
+      "id": "41f14bbd-31f5-48d5-8f0f-26599e17cc57",
+      "assessmentType": "QUICK",
+      "status": "FINALIZED",
+      "assessmentDate": "2026-12-30",
+      "revision": 2,
+      "weightKg": 65,
+      "primaryGoal": "WEIGHT_LOSS",
+      "finalizedAt": "2026-12-30T12:00:00.000Z",
+      "resultStatus": "CURRENT",
+      "bmi": 23.846,
+      "eligibilityStatus": "REVIEW_REQUIRED"
+    }],
+    "pagination": { "page": 1, "limit": 20, "total": 1, "totalPages": 1 }
+  }
+}
+```
 
 ## Transactions and conflicts
 
@@ -320,32 +347,39 @@ This is enforced by the application and its transactions, not a ban on privilege
 Detail and history reads use a consistent snapshot across relation queries.
 
 Errors have `{ "success": false, "message": "..." }`; body validation can also return
-`errors: [{ "field": "...", "message": "..." }]`. `400` covers malformed IDs, bodies,
-pagination and incomplete finalization; `401` missing/invalid tokens or inactive accounts;
-`403` disallowed roles; `404` missing profile on creation, no latest finalization, and
-identical `"Assessment not found"` for unknown and foreign IDs; `409` stale revisions,
-finalized drafts or unsupported questionnaire revisions; `500` unexpected server errors.
+`errors: [{ "field": "...", "message": "..." }]`. All routes can return `401`
+(missing, invalid, expired or revoked authentication), `403` (disallowed role)
+or `500` (unexpected failure). Route-specific errors:
+
+| Route (relative to `/api/v1`) | Errors |
+|---|---|
+| `POST /assessments` | `400` invalid body/type or future stored birth date; `404` missing HealthProfile |
+| `GET /assessments` | `400` invalid history query; no matches is `200` with an empty page |
+| `GET /assessments/latest` | `404` no finalized assessment |
+| `GET /assessments/:id` | `400` invalid UUID; `404` unknown or foreign assessment |
+| `PATCH /assessments/:id` | `400` invalid UUID, body or merged answers; `404` unknown or foreign assessment; `409` write conflict, unsupported questionnaire version or revision limit |
+| `POST /assessments/:id/calculate` | `400` invalid UUID, body or inconsistent answers; `404` unknown or foreign assessment; `409` write conflict or unsupported questionnaire version |
+| `POST /assessments/:id/finalize` | Same as calculate, plus `400` for incomplete or inconsistent finalization inputs |
+
+Unknown and foreign IDs have identical `404` responses. Write conflicts include stale
+revisions and attempts to edit, calculate or finalize an already finalized assessment.
 On conflict, fetch the detail again and reconcile the user's edits before resubmitting.
 
 ```json
 { "success": false, "message": "Assessment is finalized or its revision has changed" }
 ```
 
-## Running Stage 6 tests
+## Running assessment tests
 
-From the repository root with Node 24, PowerShell:
+The validation and mapping checks can run without a database:
 
 ```powershell
 node --import tsx --test backend/tests/assessment.validation.test.ts backend/tests/assessment.mapping.test.ts
-$env:RUN_ASSESSMENT_DB_TESTS = "1"
-node --env-file=backend/.env --import tsx --test backend/tests/assessment.http.test.ts backend/tests/assessment.concurrency.test.ts
 ```
 
-Each opt-in HTTP suite requires a local PostgreSQL role with `CREATEDB` and access to the
-`postgres` maintenance database. It creates a uniquely named test database from `template0`,
-applies the existing SQL history, verifies the connection before seeding, uses fictional
-accounts and disposable JWT configuration, and drops that test database during teardown.
-No existing development database is used for Stage 6 fixtures.
+For HTTP and concurrency tests, follow the [backend test isolation instructions](../backend/README.md#checks-and-tests)
+before setting `RUN_ASSESSMENT_DB_TESTS=1`. Do not use `backend/.env` or the real
+development PostgreSQL instance.
 
 The [concurrency suite](../backend/tests/assessment.concurrency.test.ts) holds a row on a
 third connection and observes two distinct blocked PostgreSQL sessions before releasing

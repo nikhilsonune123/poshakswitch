@@ -1,5 +1,10 @@
 # Stage 7B — Targeted backend remediation
 
+> Historical report. Its 163-test result and deferred findings describe this checkpoint.
+> For the later **Stage 7C** baseline (164 passing across 15 files), use the
+> [backend verification guide](../backend/README.md#checks-and-tests).
+> For current test instructions, use that guide rather than the historical reproductions below.
+
 **14 December 2026 · Result: all 13 approved application findings resolved.**
 Both P0 blockers are closed. Final regression: **163/163 passing** on 15 files.
 The most consequential change is that an exact BMI of 30 now triggers review

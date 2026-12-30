@@ -1,9 +1,10 @@
 # Know Your Body: nutrition eligibility and recommendations
 
-**Stage 5 · draft `1.0.0-draft` · internal calculations only.** `ELIGIBLE` means that the
-automated rules below produced a complete candidate. It does not mean medical clearance or
-nutritional adequacy. **Public deployment is blocked pending professional review**, including
-approval of energy suitability criteria. No calorie minimum or maximum has been approved.
+**Current draft: calculation `1.0.2-draft`; overall and recommendation policy
+`1.0.1-draft`; screening eligibility policy `1.0.0-draft`.** The policies are provisional
+and have not received professional clinical validation. `ELIGIBLE` is a software decision,
+not medical clearance or nutritional adequacy. Professionally approved energy suitability
+bounds are not configured, so new personalized targets remain withheld.
 
 The [Stage 4 methodology](nutrition-calculation-methodology.md) documents the equations,
 units, numerical tolerances and sources for REE, BMI, activity and adult AMDRs. Stage 5 calls
@@ -53,8 +54,8 @@ it is not a response DTO or a metadata payload.
   to derive a different reference weight.
 - `activityLevel`, `primaryGoal`, suitable equation information and all seven screening
   answers are required. Exercise minutes, days and steps cannot replace the activity level.
-  `equationVariant` and `asianBmiScreeningApplicable` are additional calculation context,
-  not columns in `NutritionAssessment`. A future mapper must convey them explicitly when relevant.
+  `equationVariant` and `asianBmiScreeningApplicable` are additional engine inputs.
+  Neither is a column in `NutritionAssessment`; the current HTTP mapper supplies neither.
 
 ### Decisions and precedence
 
@@ -65,7 +66,7 @@ Every applicable finding is retained. The first matching row wins, in this order
 | `UNSUPPORTED` | Outside 19–78 completed years inclusive, pregnancy, breastfeeding or unsupported equation population | Withheld |
 | `REVIEW_REQUIRED` | Medical, weight, equation conflict, reference weight, goal, numerical or allocation review | Withheld |
 | `INSUFFICIENT_INFORMATION` | Missing, unknown, invalid or contradictory required information without a higher-priority trigger | Withheld |
-| `ELIGIBLE` | Complete inputs, no exclusions or reviews and a successful, suitable allocation under the configured rules | Released, except reserved fields |
+| `ELIGIBLE` | Complete inputs, no exclusions or reviews and a successful allocation within reviewed bounds | Permitted by the policy only when those conditions hold; no new targets are released with the current null bounds |
 
 For example, pregnancy plus medication use plus a missing allergy answer yields `UNSUPPORTED`
 with three warnings. Medication remains a review reason and `hasFoodAllergies` a missing field.
@@ -156,8 +157,10 @@ distribution is adequate. No micronutrient, fibre or hydration recommendation is
 
 `REVIEWED_ENERGY_BOUNDS` is currently `null`. The `compareEnergyBounds` integration point
 reports `UNASSESSED` on a calculated target, distinct from `WITHIN` and `OUTSIDE`. Metadata
-uses `null` if no target was evaluated. `UNASSESSED` requires review and withholds all
-recommendation fields, including for otherwise eligible QUICK and DETAILED assessments.
+uses `null` if no target was evaluated. Otherwise eligible QUICK and DETAILED assessments
+return `REVIEW_REQUIRED` with `ENERGY_SUITABILITY_UNASSESSED`. All 14 recommendation
+fields and the applicable REE and TDEE estimates are withheld. BMI and supported waist
+ratios can still be returned.
 A future reviewed policy can supply appropriate criteria; outside bounds trigger review
 without clamping. Positive arithmetic alone cannot
 establish safety. Suitability thresholds, input plausibility, equation applicability, training
@@ -215,13 +218,17 @@ balance. Unrecognized errors, including other `RangeError`s, propagate to the ap
 - `calculationMetadata.recommendation` contains the primary goal, signed percentage,
   reference weight and type, protein factor and fat allocation **only for eligible results**.
   It is null otherwise. Candidate energy, macro totals, raw medical answers, free text, names
-  and birth date are not copied into metadata. Findings can still be sensitive.
+  and birth date are not copied into metadata. The API exposes an allowlisted metadata
+  subset and never forwards either the stored `recommendation` or `inputs` block.
+  Findings can still be sensitive.
 - Replay requires the original assessment revision, relevant context and the implementation,
   not just a version string. Retain versioned formulas, rules, constants and regression
   fixtures with each release. Change identifiers when behavior changes. Never replay old
   results using new rules under the same identifier.
-- Finalized records keep their stored outputs and versions. Earlier eligible draft results
-  are hidden until recalculation under the current policy.
+- Finalized records keep their stored outputs and versions and are never automatically
+  recalculated. Older eligible draft results are hidden even if the assessment revision
+  matches, until recalculation under the current policy. Revision mismatches also hide
+  draft results.
 
 The [fictional reference fixture](../backend/tests/assessment.fixture.ts) produces BMI
 `23.846201538556922` (`NORMAL_WEIGHT`, opt-in point `23`), REE `1546.875`, TDEE `2397.65625`,

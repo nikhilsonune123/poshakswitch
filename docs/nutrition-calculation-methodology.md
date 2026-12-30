@@ -3,6 +3,8 @@
 Stage 4 provides independent mathematical functions in [`backend/src/calculations/nutrition`](../backend/src/calculations/nutrition).
 Callers supply every parameter. No function chooses a goal, equation variant, activity level,
 calorie adjustment, reference weight or macro allocation. The functions do not assess clinical eligibility.
+The assessment entry point orchestrates these helpers using the separate
+[eligibility and recommendation policies](nutrition-recommendation-policy.md).
 
 ## Formula and function reference
 
@@ -36,6 +38,33 @@ percentage points. See [the TypeScript types](../backend/src/types/nutrition.typ
 - `RangeError` signals invalid dates, unsupported variants, non-finite quantities or results, invalid signs, invalid energy shares, or inconsistent allocations. Only a signed adjustment can be negative. Its target must stay positive; there is no clinical calorie floor.
 - Rounding tolerance is `4 × Number.EPSILON × scale`. For calorie balance the scale is the target; for percentage totals it is 100; for an AMDR edge it is the edge itself. Only a negative carbohydrate energy residual within that tolerance is treated as zero. Larger deficits throw. BMI comparisons use **no tolerance**.
 - Example fixture: `65 kg`, `165.1 cm`, `28 years`, `MALE`, multiplier `1.55`, adjustment `−10`, reference `65 kg`, factor `1.2`, fat `30%`. BMI is `23.846201538556922`; REE `1546.875`, TDEE `2397.65625`, target `2157.890625`, difference `−239.765625` kcal/day. Protein `78`, fat `71.9296875` and carbohydrate `299.630859375` g/day reproduce the target exactly.
+
+The arithmetic example is an internal fixture, not an API recommendation. The assessment
+mapper rounds once on persistence using decimal half-up (ties away from zero); the
+[API reference](nutrition-assessment-api.md#completion-calculation-and-responses) specifies
+the scales. BMI and goal decisions use the unrounded values. Heights and circumferences
+are supplied in centimetres; BMI converts height to metres, and waist ratios divide two
+lengths in the same unit. The API returns numeric values without fixed trailing zeros.
+
+## QUICK and DETAILED assessment inputs
+
+Both questionnaire types use the same implementation and minimum finalization inputs:
+the stored UTC assessment date, birth date, completed age and biological sex snapshot,
+height in cm, weight in kg, activity level, primary goal, and the seven screening answers.
+Readiness and eligibility checks also apply, including any goal-specific requirements.
+Drafts can be incomplete and still return available independent screening metrics.
+
+Optional measurements such as waist and hip enable applicable ratios; optional goal,
+activity, recent weight-change and other fields support the current readiness rules
+where defined. DETAILED can collect optional questionnaire sections; no separate
+formula or extra required section is selected by its type. Free-text notes do not select
+equations or determine eligibility. The [questionnaire contract](nutrition-assessment-api.md#questionnaire-100)
+lists all fields. Asian BMI action points are an explicit engine opt-in; the current HTTP
+API does not offer that opt-in or infer it from location.
+
+Screening measures can survive withholding. Expenditure estimates are separate from
+candidate calorie/macro outputs and are also withheld in the unassessed energy scenario.
+The current API does not release new personalized calorie or macro targets.
 
 ## Evidence and limitations
 
