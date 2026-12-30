@@ -21,10 +21,9 @@ function App() {
   return (
     <main
       style={{
-        maxWidth: 640,
-        margin: "80px auto",
-        padding: 24,
-        fontFamily: "system-ui, sans-serif",
+        maxWidth: "var(--layout-reading-max)",
+        marginInline: "auto",
+        padding: "var(--space-12) var(--space-4)",
       }}
     >
       <h1>PoshakSwitch</h1>
@@ -32,7 +31,7 @@ function App() {
 
       <section aria-live="polite">
         <h2>Backend Connection</h2>
-        <p style={{ color: error ? "crimson" : "green" }}>
+        <p style={{ color: error ? "var(--color-status-error)" : "var(--color-status-info)" }}>
           {status}
         </p>
       </section>

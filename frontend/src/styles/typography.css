@@ -1,0 +1,111 @@
+:root {
+  --font-heading: "Sora", system-ui, "Segoe UI", sans-serif;
+  --font-body: "Work Sans", system-ui, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-mono: ui-monospace, Consolas, monospace;
+
+  --type-display: 1.75rem;
+  --type-h1: 1.625rem;
+  --type-h2: 1.375rem;
+  --type-h3: 1.125rem;
+  --type-h4: 1.0625rem;
+  --type-body: 1rem;
+  --type-body-large: 1.0625rem;
+  --type-support: 0.875rem;
+  --type-label: 0.9375rem;
+  --type-input: 1rem;
+  --type-button: 1rem;
+  --type-table: 1rem;
+  --type-caption: 0.8125rem;
+  --type-measurement: 1.5rem;
+
+  --weight-regular: 400;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --leading-tight: 1.25;
+  --leading-heading: 1.3;
+  --leading-compact: 1.4;
+  --leading-body: 1.5;
+
+  /* Use these font shorthands for display titles and numeric readouts in CSS Modules. */
+  --font-display: var(--weight-bold) var(--type-display)/var(--leading-tight) var(--font-heading);
+  --font-measurement: var(--weight-semibold) var(--type-measurement)/var(--leading-tight) var(--font-body);
+  --numeric-variant: tabular-nums;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --type-display: 2.25rem;
+    --type-h1: 2rem;
+    --type-h2: 1.5rem;
+    --type-h3: 1.25rem;
+    --type-h4: 1.125rem;
+    --type-body-large: 1.125rem;
+    --type-table: 0.875rem;
+    --type-measurement: 1.75rem;
+  }
+}
+
+body {
+  font: var(--weight-regular) var(--type-body)/var(--leading-body) var(--font-body);
+}
+
+:where(h1, h2, h3, h4, h5, h6) {
+  margin-block: 0 var(--space-2);
+  font-family: var(--font-heading);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-compact);
+}
+
+h1 {
+  font-size: var(--type-h1);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+}
+
+h2 {
+  font-size: var(--type-h2);
+  line-height: var(--leading-heading);
+}
+
+h3 { font-size: var(--type-h3); }
+h4 { font-size: var(--type-h4); }
+h5 { font-size: var(--type-body); }
+h6, small { font-size: var(--type-support); }
+
+p {
+  margin-block: 0 var(--space-4);
+}
+
+:where(label, legend) {
+  font-size: var(--type-label);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-compact);
+}
+
+:where(input, select, textarea, table, caption, figcaption) {
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
+}
+
+:where(input, select, textarea) {
+  font-size: var(--type-input);
+}
+
+:where(button, input[type="button"], input[type="submit"], input[type="reset"]) {
+  font-size: var(--type-button);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+table {
+  font-size: var(--type-table);
+  font-variant-numeric: var(--numeric-variant);
+}
+
+:where(caption, figcaption) {
+  font-size: var(--type-caption);
+}
+
+:where(code, kbd, pre, samp) {
+  font-family: var(--font-mono);
+}

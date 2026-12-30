@@ -1,0 +1,112 @@
+:root {
+  /* Keep the bright brand colors for accents. White labels need the darker action green. */
+  --color-brand-primary: #1E251C;
+  --color-brand-secondary: #16B97A;
+  --color-brand-accent: #FFA300;
+  --color-brand-subtle: #EEF7F8;
+
+  --color-action-primary: #0C6643;
+  --color-action-primary-hover: #0A5337;
+  --color-action-primary-active: #08432C;
+  --color-action-primary-foreground: var(--color-text-inverse);
+  --color-action-secondary: var(--color-action-primary);
+  --color-action-secondary-hover: var(--color-brand-subtle);
+  --color-link: var(--color-action-primary);
+
+  --color-background-app: #F7FAF9;
+  --color-surface-default: #FFFFFF;
+  --color-surface-elevated: var(--color-surface-default);
+  --color-surface-subtle: var(--color-brand-subtle);
+  --color-surface-selected: var(--color-surface-subtle);
+  --color-surface-disabled: #E4EBE7;
+  --color-text-primary: var(--color-brand-primary);
+  --color-text-secondary: #47564F;
+  --color-text-muted: #626262;
+  --color-text-inverse: #FFFFFF;
+  --color-text-disabled: #58655F;
+
+  /* Use strong for essential control boundaries and default for decorative dividers. */
+  --color-border-default: #D5DFDB;
+  --color-border-strong: #75857C;
+  --color-border-selected: var(--color-action-primary);
+  --color-focus-ring: #005FCC;
+  --color-focus-gap: var(--color-text-inverse);
+  --color-backdrop: rgba(30, 37, 28, 0.48);
+  --color-overlay-subtle: rgba(30, 37, 28, 0.04);
+
+  /* Success indicates a confirmed operation, never a health classification. */
+  --color-status-success: #14633D;
+  --color-status-success-surface: #EAF7EF;
+  --color-status-warning: #804500;
+  --color-status-warning-surface: #FFF4DF;
+  --color-status-error: #B42318;
+  --color-status-error-surface: #FFF0EE;
+  --color-status-info: #184E86;
+  --color-status-info-surface: #EDF5FF;
+
+  --space-0: 0;
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+
+  --radius-sm: 6px;
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-dialog: 16px;
+  --radius-full: 999px;
+  --border-width-default: 1px;
+  --border-width-emphasis: 2px;
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* Control heights are minimums so labels can wrap and scale. */
+  --control-height-compact: 2.5rem;
+  --control-height-default: 3rem;
+  --control-height-large: 3.25rem;
+  --target-size-preferred: 2.75rem;
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
+  --icon-xl: 2rem;
+
+  --shadow-none: none;
+  --shadow-sm: 0 1px 3px rgba(30, 37, 28, 0.08);
+  --shadow-md: 0 4px 12px rgba(30, 37, 28, 0.10);
+  --shadow-lg: 0 12px 32px rgba(30, 37, 28, 0.16);
+
+  /* Mobile-first min-widths (px): base 0, sm 480, md 768, lg 1024, xl 1280, 2xl 1440, wide 1680. */
+  --layout-sidebar-width: 248px;
+  --layout-sidebar-compact: 216px;
+  --layout-header-height: 72px;
+  --layout-header-mobile: 64px;
+  --layout-content-max: 1280px;
+  --layout-dashboard-max: 1200px;
+  --layout-form-max: 760px;
+  --layout-questionnaire-max: 800px;
+  --layout-reading-max: 70ch;
+  --layout-auth-max: 440px;
+  --layout-dialog-sm: 440px;
+  --layout-dialog-md: 640px;
+  --layout-dialog-lg: 800px;
+
+  --layer-base: 0;
+  --layer-sticky: 10;
+  --layer-header: 20;
+  --layer-popover: 30;
+  --layer-backdrop: 40;
+  --layer-drawer: 50;
+  --layer-dialog: 60;
+  --layer-notification: 70;
+
+  --motion-fast: 120ms;
+  --motion-normal: 180ms;
+  --motion-panel: 220ms;
+  --motion-easing: ease-out;
+}
