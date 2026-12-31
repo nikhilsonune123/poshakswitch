@@ -1,4 +1,5 @@
 import { prisma } from "../config/database.js";
+import { invalidatePasswordResets, revokeSessions } from "./auth.repository.js";
 
 import type { Prisma } from "../generated/prisma/client.js";
 
@@ -162,8 +163,9 @@ export const updateUser = async (
 };
 
 // Soft delete user
-export const softDeleteUser = async (id: string) => {
-  return prisma.user.update({
+export const softDeleteUser = (id: string) => prisma.$transaction(async tx => {
+  const now = new Date();
+  const user = await tx.user.update({
     where: {
       id,
       deletedAt: null,
@@ -171,8 +173,11 @@ export const softDeleteUser = async (id: string) => {
     },
     data: {
       status: "DELETED",
-      deletedAt: new Date(),
+      deletedAt: now,
     },
     select: userSelect
-  })
-};
+  });
+  await invalidatePasswordResets(tx, id, now);
+  await revokeSessions(tx, id, now);
+  return user;
+});

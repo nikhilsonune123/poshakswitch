@@ -32,12 +32,14 @@ const runWithFixtures = async (
   const rollback = new Error("Roll back health profile test fixtures");
   const userDelegate = prisma.user;
   const profileDelegate = prisma.healthProfile;
+  const sessionDelegate = prisma.authSession;
   const transaction = prisma.$transaction;
 
   await assert.rejects(prisma.$transaction(async (tx) => {
     // Route the app's repository calls into the fixture's transaction.
     assert.ok(Reflect.set(prisma, "user", tx.user));
     assert.ok(Reflect.set(prisma, "healthProfile", tx.healthProfile));
+    assert.ok(Reflect.set(prisma, "authSession", tx.authSession));
     // The active-owner lock and the child write must see the same uncommitted
     // fixtures. Independent transactions are exercised by the concurrency suite.
     assert.ok(Reflect.set(prisma, "$transaction", (run: (client: Prisma.TransactionClient) => Promise<unknown>) => run(tx)));
@@ -47,6 +49,7 @@ const runWithFixtures = async (
     } finally {
       Reflect.set(prisma, "user", userDelegate);
       Reflect.set(prisma, "healthProfile", profileDelegate);
+      Reflect.set(prisma, "authSession", sessionDelegate);
       Reflect.set(prisma, "$transaction", transaction);
     }
   }, { timeout: 30_000 }), (error: unknown) => error === rollback);
@@ -69,6 +72,14 @@ const createAccount = async (
       ...fields,
     },
   });
+};
+
+const tokenFor = async (tx: Prisma.TransactionClient, userId: string) => {
+  const expiry = new Date(Date.now() + 3_600_000);
+  const session = await tx.authSession.create({
+    data: { userId, absoluteExpiresAt: expiry, idleExpiresAt: expiry },
+  });
+  return generateAccessToken(userId, session.id);
 };
 
 test("HealthProfile HTTP contracts against isolated PostgreSQL fixtures", {
@@ -123,13 +134,13 @@ test("HealthProfile HTTP contracts against isolated PostgreSQL fixtures", {
         status: "DELETED",
         deletedAt: new Date(),
       });
-      const clientToken = generateAccessToken(client.id);
-      const adminToken = generateAccessToken(admin.id);
+      const clientToken = await tokenFor(tx, client.id);
+      const adminToken = await tokenFor(tx, admin.id);
 
       for (const method of ["POST", "GET", "PATCH"]) {
         await expectResponse(await request(method), 401);
       }
-      for (const token of ["invalid", generateAccessToken(inactive.id), generateAccessToken(deleted.id)]) {
+      for (const token of ["invalid", await tokenFor(tx, inactive.id), await tokenFor(tx, deleted.id)]) {
         await expectResponse(await request("GET", token), 401);
       }
       await expectResponse(await request("GET", clientToken), 404);
@@ -197,7 +208,7 @@ test("HealthProfile HTTP contracts against isolated PostgreSQL fixtures", {
   await context.test("the PostgreSQL unique index rejects a second profile for the same owner", async () => {
     await runWithFixtures(async (tx) => {
       const user = await createAccount(tx, -2_147_483_596);
-      const token = generateAccessToken(user.id);
+      const token = await tokenFor(tx, user.id);
       await expectResponse(await request("POST", token, '{"dateOfBirth":"1996-02-29"}'), 201);
 
       // Bypass Prisma's one-to-one connect check and exercise the database index itself.

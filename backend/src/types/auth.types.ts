@@ -14,7 +14,7 @@ export type AuthUserDto = Pick<
 >;
 
 export type LoginResponseDto = {
-  accessToken: string;
+  accessToken?: string;
   tokenType: "Bearer";
   expiresIn: number;
   user: AuthUserDto;

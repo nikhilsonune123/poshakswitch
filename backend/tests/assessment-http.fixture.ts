@@ -72,7 +72,11 @@ export const createAssessmentHttp = async (context: TestContext) => {
       },
       select: { id: true, email: true },
     });
-    return { ...user, token: generateAccessToken(user.id) };
+    const expiry = new Date(Date.now() + 3_600_000);
+    const session = await prisma.authSession.create({
+      data: { userId: user.id, absoluteExpiresAt: expiry, idleExpiresAt: expiry },
+    });
+    return { ...user, token: generateAccessToken(user.id, session.id) };
   };
   const { token, id: ownerId } = await account();
 

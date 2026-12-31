@@ -6,7 +6,7 @@ declare global {
       user?: Pick<
         UserResponseDto,
         "id" | "userId" | "role"
-      >;
+      > & { sessionId: string };
     }
   }
 }

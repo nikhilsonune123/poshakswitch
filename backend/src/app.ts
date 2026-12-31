@@ -1,44 +1,36 @@
-
 import cors from "cors";
 import express from "express";
-
-import userRoute from "./routes/user.route.js"
-import authRoutes from "./routes/auth.routes.js";
+import { authConfig } from "./config/auth.js";
+import { protectCookieWrite } from "./middlewares/auth-cookies.js";
+import { errorHandler } from "./middlewares/error.middleware.js";
+import { createAuthRouter } from "./routes/auth.routes.js";
 import healthProfileRoutes from "./routes/health-profile.route.js";
 import nutritionAssessmentRoutes from "./routes/nutrition-assessment.route.js";
+import userRoute from "./routes/user.route.js";
+import type { PasswordResetDelivery } from "./services/auth.service.js";
 
-import { errorHandler } from "./middlewares/error.middleware.js";
-import { parseJsonBody } from "./middlewares/validation.middleware.js";
-
-const app = express();
-
-// Cover sensitive responses even when parsing, authentication or routing fails.
-app.use("/api/v1", (_req, res, next) => {
-  res.setHeader("Cache-Control", "no-store");
-  next();
-});
-
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL ?? "http://localhost:5173",
-  })
-);
-
-// These routers authenticate protected writes before parsing request bodies.
-app.use("/api/v1/health-profiles", healthProfileRoutes);
-app.use("/api/v1/assessments", nutritionAssessmentRoutes);
-app.use("/api/v1/users", userRoute);
-app.use(parseJsonBody);
-
-app.get("/api/health", (_req, res) => {
-  res.json({
-    status: "success",
-    message: "PoshakSwitch API is running!",
-    timestamp: new Date().toISOString(),
+export const createApp = ({ deliverPasswordReset }: { deliverPasswordReset?: PasswordResetDelivery } = {}) => {
+  const app = express();
+  app.use("/api/v1", (_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    next();
   });
-});
+  app.use(cors({
+    origin: (origin, done) => done(null, origin === authConfig.frontendOrigin),
+    credentials: true,
+  }));
 
-app.use("/api/v1/auth", authRoutes);
-app.use(errorHandler);
+  app.use("/api/v1/auth", createAuthRouter(deliverPasswordReset));
+  app.use("/api/v1", protectCookieWrite);
+  app.use("/api/v1/health-profiles", healthProfileRoutes);
+  app.use("/api/v1/assessments", nutritionAssessmentRoutes);
+  app.use("/api/v1/users", userRoute);
 
-export default app;
+  app.get("/api/health", (_req, res) => {
+    res.json({ status: "success", message: "PoshakSwitch API is running!", timestamp: new Date().toISOString() });
+  });
+  app.use(errorHandler);
+  return app;
+};
+
+export default createApp();
